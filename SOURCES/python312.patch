@@ -1,5 +1,5 @@
 diff --git a/awscli/botocore/auth.py b/awscli/botocore/auth.py
-index 19fbe36..efb1b02 100644
+index 8ceb4ff..d7570b4 100644
 --- a/awscli/botocore/auth.py
 +++ b/awscli/botocore/auth.py
 @@ -419,7 +419,7 @@ class SigV4Auth(BaseSigner):
@@ -69,10 +69,10 @@ index 2b96c7e..86104f3 100644
          # Use existing 'X-Amz-Content-SHA256' header if able
          existing_sha256 = self._get_existing_sha256(request)
 diff --git a/awscli/botocore/signers.py b/awscli/botocore/signers.py
-index 02e759b..5e894ae 100644
+index 8cd7b37..3a1e3a3 100644
 --- a/awscli/botocore/signers.py
 +++ b/awscli/botocore/signers.py
-@@ -713,7 +713,7 @@ class S3PostPresigner:
+@@ -717,7 +717,7 @@ class S3PostPresigner:
          policy = {}
  
          # Create an expiration date for the policy
@@ -82,10 +82,10 @@ index 02e759b..5e894ae 100644
          policy['expiration'] = expire_date.strftime(botocore.auth.ISO8601)
  
 diff --git a/awscli/botocore/utils.py b/awscli/botocore/utils.py
-index 78efaba..9d7cd1d 100644
+index 04d516c..4a82618 100644
 --- a/awscli/botocore/utils.py
 +++ b/awscli/botocore/utils.py
-@@ -608,7 +608,7 @@ class InstanceMetadataFetcher(IMDSFetcher):
+@@ -625,7 +625,7 @@ class InstanceMetadataFetcher(IMDSFetcher):
              return
          try:
              expiration = datetime.datetime.strptime(
@@ -94,7 +94,7 @@ index 78efaba..9d7cd1d 100644
              )
              refresh_interval = self._config.get(
                  "ec2_credential_refresh_window", 60 * 10
-@@ -616,7 +616,7 @@ class InstanceMetadataFetcher(IMDSFetcher):
+@@ -633,7 +633,7 @@ class InstanceMetadataFetcher(IMDSFetcher):
              refresh_interval_with_jitter = refresh_interval + random.randint(
                  120, 600
              )
@@ -104,7 +104,7 @@ index 78efaba..9d7cd1d 100644
                  seconds=refresh_interval_with_jitter
              )
 diff --git a/awscli/compat.py b/awscli/compat.py
-index e1d58bd..cd496d3 100644
+index fd5fa19..3dce1f5 100644
 --- a/awscli/compat.py
 +++ b/awscli/compat.py
 @@ -24,6 +24,7 @@ import shlex
@@ -138,7 +138,7 @@ index a5c512f..8783ebb 100644
  
          # Each changeset will get a unique name based on time
 diff --git a/awscli/customizations/cloudtrail/validation.py b/awscli/customizations/cloudtrail/validation.py
-index f4229ba..1aa960c 100644
+index d5255f4..aca31f4 100644
 --- a/awscli/customizations/cloudtrail/validation.py
 +++ b/awscli/customizations/cloudtrail/validation.py
 @@ -18,7 +18,7 @@ import logging
@@ -150,7 +150,7 @@ index f4229ba..1aa960c 100644
  from zlib import error as ZLibError
  
  from awscrt.crypto import RSA, RSASignatureAlgorithm
-@@ -444,7 +444,7 @@ class DigestTraverser:
+@@ -464,7 +464,7 @@ class DigestTraverser:
          :param end_date: Date to stop validating at (inclusive).
          """
          if end_date is None:
@@ -159,7 +159,7 @@ index f4229ba..1aa960c 100644
          end_date = normalize_date(end_date)
          start_date = normalize_date(start_date)
          bucket = self.starting_bucket
-@@ -830,7 +830,7 @@ class CloudTrailValidateLogs(BasicCommand):
+@@ -850,7 +850,7 @@ class CloudTrailValidateLogs(BasicCommand):
          if args.end_time:
              self.end_time = normalize_date(parse_date(args.end_time))
          else:
@@ -287,43 +287,6 @@ index e22facd..9b464b4 100644
  
      def to_epoch_millis(self, timestamp):
          re_match = self._RELATIVE_TIMESTAMP_REGEX.match(timestamp)
-diff --git a/awscli/customizations/opsworks.py b/awscli/customizations/opsworks.py
-index ac23cd5..490f44d 100644
---- a/awscli/customizations/opsworks.py
-+++ b/awscli/customizations/opsworks.py
-@@ -566,7 +566,7 @@ class OpsWorksRegister(BasicCommand):
-             "Resource": arn,
-         }
-         if timeout is not None:
--            valid_until = datetime.datetime.utcnow() + timeout
-+            valid_until = datetime.datetime.now(datetime.timezone.utc) + timeout
-             statement["Condition"] = {
-                 "DateLessThan": {
-                     "aws:CurrentTime": valid_until.strftime(
-diff --git a/tests/functional/botocore/test_credentials.py b/tests/functional/botocore/test_credentials.py
-index 7703df6..1497e11 100644
---- a/tests/functional/botocore/test_credentials.py
-+++ b/tests/functional/botocore/test_credentials.py
-@@ -19,7 +19,7 @@ import tempfile
- import threading
- import time
- import uuid
--from datetime import datetime, timedelta
-+from datetime import datetime, timedelta, timezone
- 
- import pytest
- from botocore import UNSIGNED
-@@ -61,8 +61,8 @@ from tests import (
-     unittest,
- )
- 
--TIME_IN_ONE_HOUR = datetime.utcnow() + timedelta(hours=1)
--TIME_IN_SIX_MONTHS = datetime.utcnow() + timedelta(hours=4320)
-+TIME_IN_ONE_HOUR = datetime.now(timezone.utc) + timedelta(hours=1)
-+TIME_IN_SIX_MONTHS = datetime.now(timezone.utc) + timedelta(hours=4320)
- 
- 
- class TestCredentialRefreshRaces(unittest.TestCase):
 diff --git a/tests/functional/botocore/test_ec2.py b/tests/functional/botocore/test_ec2.py
 index 81f4b76..39423aa 100644
 --- a/tests/functional/botocore/test_ec2.py
@@ -511,10 +474,10 @@ index 5442929..06747f9 100644
      def tearDown(self):
          super(TestBundleInstance, self).tearDown()
 diff --git a/tests/functional/ec2instanceconnect/test_opentunnel.py b/tests/functional/ec2instanceconnect/test_opentunnel.py
-index cd85b01..e83bf78 100644
+index 744aea6..ee8c47f 100644
 --- a/tests/functional/ec2instanceconnect/test_opentunnel.py
 +++ b/tests/functional/ec2instanceconnect/test_opentunnel.py
-@@ -359,10 +359,10 @@ def request_params_for_describe_eice():
+@@ -367,10 +367,10 @@ def request_params_for_describe_eice():
  
  
  @pytest.fixture
@@ -527,15 +490,15 @@ index cd85b01..e83bf78 100644
          yield dt
  
  
-@@ -445,7 +445,7 @@ class TestOpenTunnel:
-         describe_eice_response,
+@@ -462,7 +462,7 @@ class TestOpenTunnel:
+         fips_dns_name,
          request_params_for_describe_instance,
          request_params_for_describe_eice,
 -        datetime_utcnow_patch,
 +        datetime_now_patch,
+         endpoint_state,
      ):
          cli_runner.env["AWS_USE_FIPS_ENDPOINT"] = "false"
-         cmdline = [
 diff --git a/tests/functional/eks/test_get_token.py b/tests/functional/eks/test_get_token.py
 index 0e78f9a..5600bdf 100644
 --- a/tests/functional/eks/test_get_token.py
@@ -753,7 +716,7 @@ index 7effaf3..ff62c77 100644
  
      def tearDown(self):
 diff --git a/tests/unit/botocore/test_credentials.py b/tests/unit/botocore/test_credentials.py
-index feb35d0..70f2b47 100644
+index 29d36ac..96c18c3 100644
 --- a/tests/unit/botocore/test_credentials.py
 +++ b/tests/unit/botocore/test_credentials.py
 @@ -16,7 +16,7 @@ import os
@@ -765,7 +728,7 @@ index feb35d0..70f2b47 100644
  
  import botocore.exceptions
  import botocore.session
-@@ -125,7 +125,7 @@ class TestRefreshableCredentials(TestCredentials):
+@@ -138,7 +138,7 @@ class TestRefreshableCredentials(TestCredentials):
  
      def test_refresh_needed(self):
          # The expiry time was set for 30 minutes ago, so if we
@@ -774,7 +737,7 @@ index feb35d0..70f2b47 100644
          # a refresh.
          self.mock_time.return_value = datetime.now(tzlocal())
          self.assertTrue(self.creds.refresh_needed())
-@@ -313,8 +313,8 @@ class TestAssumeRoleCredentialFetcher(BaseEnvVar):
+@@ -326,8 +326,8 @@ class TestAssumeRoleCredentialFetcher(BaseEnvVar):
          self.assertEqual(response, expected_response)
  
      def test_retrieves_from_cache(self):
@@ -785,7 +748,7 @@ index feb35d0..70f2b47 100644
          cache_key = '793d6e2f27667ab2da104824407e486bfec24a47'
          cache = {
              cache_key: {
-@@ -793,8 +793,8 @@ class TestAssumeRoleWithWebIdentityCredentialFetcher(BaseEnvVar):
+@@ -830,8 +830,8 @@ class TestAssumeRoleWithWebIdentityCredentialFetcher(BaseEnvVar):
          self.assertEqual(response, expected_response)
  
      def test_retrieves_from_cache(self):
@@ -796,7 +759,7 @@ index feb35d0..70f2b47 100644
          cache_key = '793d6e2f27667ab2da104824407e486bfec24a47'
          cache = {
              cache_key: {
-@@ -958,8 +958,8 @@ class TestAssumeRoleWithWebIdentityCredentialProvider(unittest.TestCase):
+@@ -1019,8 +1019,8 @@ class TestAssumeRoleWithWebIdentityCredentialProvider(unittest.TestCase):
          mock_loader_cls.assert_called_with('/some/path/token.jwt')
  
      def test_assume_role_retrieves_from_cache(self):
@@ -807,7 +770,7 @@ index feb35d0..70f2b47 100644
  
          cache_key = 'c29461feeacfbed43017d20612606ff76abc073d'
          cache = {
-@@ -2199,8 +2199,8 @@ class TestAssumeRoleCredentialProvider(unittest.TestCase):
+@@ -2260,8 +2260,8 @@ class TestAssumeRoleCredentialProvider(unittest.TestCase):
          self.assertEqual(expiry_time, '2016-11-06T01:30:00UTC')
  
      def test_assume_role_retrieves_from_cache(self):
@@ -818,7 +781,7 @@ index feb35d0..70f2b47 100644
          self.fake_config['profiles']['development']['role_arn'] = 'myrole'
  
          cache_key = '793d6e2f27667ab2da104824407e486bfec24a47'
-@@ -2228,8 +2228,8 @@ class TestAssumeRoleCredentialProvider(unittest.TestCase):
+@@ -2289,8 +2289,8 @@ class TestAssumeRoleCredentialProvider(unittest.TestCase):
          self.assertEqual(creds.token, 'baz-cached')
  
      def test_chain_prefers_cache(self):
@@ -855,10 +818,10 @@ index b97bf58..ed54e9a 100644
                  self.client, hostname, port, username
              )
 diff --git a/tests/unit/botocore/test_utils.py b/tests/unit/botocore/test_utils.py
-index 7538f02..f9579a3 100644
+index 0d02ade..90b73f0 100644
 --- a/tests/unit/botocore/test_utils.py
 +++ b/tests/unit/botocore/test_utils.py
-@@ -102,7 +102,7 @@ from dateutil.tz import tzoffset, tzutc
+@@ -109,7 +109,7 @@ from dateutil.tz import tzoffset, tzutc
  
  from tests import FreezeTime, RawResponse, create_session, mock, unittest
  
@@ -867,7 +830,7 @@ index 7538f02..f9579a3 100644
  DT_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
  
  
-@@ -3116,7 +3116,7 @@ class TestInstanceMetadataFetcher(unittest.TestCase):
+@@ -3155,7 +3155,7 @@ class TestInstanceMetadataFetcher(unittest.TestCase):
  
      def _get_datetime(self, dt=None, offset=None, offset_func=operator.add):
          if dt is None:
@@ -889,21 +852,6 @@ index 7f830b3..0f019c3 100644
          except ValueError:
              raise ValueError(
                  "Incorrect data format, should be %Y-%m-%dT%H:%M:%SZ"
-diff --git a/tests/unit/customizations/test_opsworks.py b/tests/unit/customizations/test_opsworks.py
-index 0712d63..951ad31 100644
---- a/tests/unit/customizations/test_opsworks.py
-+++ b/tests/unit/customizations/test_opsworks.py
-@@ -32,8 +32,8 @@ class TestOpsWorksBase(unittest.TestCase):
-             opsworks.datetime, "datetime", mock.Mock(wraps=datetime.datetime)
-         )
-         mocked_datetime = self.datetime_patcher.start()
--        mocked_datetime.utcnow.return_value = datetime.datetime(
--            2013, 8, 9, 23, 42
-+        mocked_datetime.now.return_value = datetime.datetime(
-+            2013, 8, 9, 23, 42, tzinfo=datetime.timezone.utc
-         )
- 
-     def tearDown(self):
 diff --git a/tests/utils/botocore/__init__.py b/tests/utils/botocore/__init__.py
 index bbe6a59..dddaf26 100644
 --- a/tests/utils/botocore/__init__.py
