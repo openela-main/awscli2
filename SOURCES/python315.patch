@@ -1,0 +1,215 @@
+diff --git a/awscli/botocore/credentials.py b/awscli/botocore/credentials.py
+index a119716..26d77d7 100644
+--- a/awscli/botocore/credentials.py
++++ b/awscli/botocore/credentials.py
+@@ -12,7 +12,7 @@
+ # ANY KIND, either express or implied. See the License for the specific
+ # language governing permissions and limitations under the License.
+ import base64
+-import datetime
++import datetime as dt
+ import getpass
+ import json
+ import logging
+@@ -272,17 +272,17 @@ def get_credentials(session):
+ 
+ 
+ def _local_now():
+-    return datetime.datetime.now(tzlocal())
++    return dt.datetime.now(tzlocal())
+ 
+ 
+ def _parse_if_needed(value):
+-    if isinstance(value, datetime.datetime):
++    if isinstance(value, dt.datetime):
+         return value
+     return parse(value)
+ 
+ 
+ def _serialize_if_needed(value, iso=False):
+-    if isinstance(value, datetime.datetime):
++    if isinstance(value, dt.datetime):
+         if iso:
+             return value.isoformat()
+         return value.strftime('%Y-%m-%dT%H:%M:%S%Z')
+@@ -2309,7 +2309,7 @@ class SSOCredentialFetcher(CachedCredentialFetcher):
+     def _parse_timestamp(self, timestamp_ms):
+         # fromtimestamp expects seconds so: milliseconds / 1000 = seconds
+         timestamp_seconds = timestamp_ms / 1000.0
+-        timestamp = datetime.datetime.fromtimestamp(timestamp_seconds, tzutc())
++        timestamp = dt.datetime.fromtimestamp(timestamp_seconds, tzutc())
+         return timestamp.strftime(self._UTC_DATE_FORMAT)
+ 
+     def _get_credentials(self):
+@@ -2600,7 +2600,7 @@ class LoginCredentialFetcher:
+ 
+         expires_timestamp = self._time_fetcher().astimezone(
+             tzutc()
+-        ) + datetime.timedelta(seconds=output['expiresIn'])
++        ) + dt.timedelta(seconds=output['expiresIn'])
+ 
+         # Overwrite token with refreshed fields
+         token.update(
+diff --git a/awscli/botocore/serialize.py b/awscli/botocore/serialize.py
+index 01c29c1..456790a 100644
+--- a/awscli/botocore/serialize.py
++++ b/awscli/botocore/serialize.py
+@@ -40,7 +40,7 @@ and if a str/unicode type is passed in, it will be encoded as utf-8.
+ 
+ import base64
+ import calendar
+-import datetime
++import datetime as dt
+ import decimal
+ import math
+ import re
+@@ -155,7 +155,7 @@ class Serializer:
+     def _timestamp_rfc822(self, value):
+         """Return RFC822 timestamp (always second precision - RFC doesn't support sub-second)."""
+         # RFC 2822 doesn't support sub-second precision, so always use second precision format
+-        if isinstance(value, datetime.datetime):
++        if isinstance(value, dt.datetime):
+             value = int(calendar.timegm(value.timetuple()))
+         return formatdate(value, usegmt=True)
+ 
+diff --git a/awscli/customizations/history/db.py b/awscli/customizations/history/db.py
+index 4b5a0b2..c8ff1bc 100644
+--- a/awscli/customizations/history/db.py
++++ b/awscli/customizations/history/db.py
+@@ -10,7 +10,7 @@
+ # distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF
+ # ANY KIND, either express or implied. See the License for the specific
+ # language governing permissions and limitations under the License.
+-import datetime
++import datetime as dt
+ import json
+ import logging
+ import os
+@@ -130,7 +130,7 @@ class PayloadSerializer(json.JSONEncoder):
+             return super(PayloadSerializer, self).encode(scrubbed_obj)
+ 
+     def default(self, obj):
+-        if isinstance(obj, datetime.datetime):
++        if isinstance(obj, dt.datetime):
+             return self._encode_datetime(obj)
+         elif isinstance(obj, collections_abc.MutableMapping):
+             return self._encode_mutable_mapping(obj)
+diff --git a/awscli/customizations/sso/utils.py b/awscli/customizations/sso/utils.py
+index 97be3b3..3b4e3aa 100644
+--- a/awscli/customizations/sso/utils.py
++++ b/awscli/customizations/sso/utils.py
+@@ -10,7 +10,7 @@
+ # distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF
+ # ANY KIND, either express or implied. See the License for the specific
+ # language governing permissions and limitations under the License.
+-import datetime
++import datetime as dt
+ import json
+ import logging
+ import os
+@@ -91,7 +91,7 @@ def validate_redirect_port(redirect_port):
+ 
+ 
+ def _serialize_utc_timestamp(obj):
+-    if isinstance(obj, datetime.datetime):
++    if isinstance(obj, dt.datetime):
+         return obj.strftime('%Y-%m-%dT%H:%M:%SZ')
+     return obj
+ 
+diff --git a/awscli/utils.py b/awscli/utils.py
+index 543f3a3..2f161c6 100644
+--- a/awscli/utils.py
++++ b/awscli/utils.py
+@@ -13,7 +13,7 @@
+ import base64
+ import contextlib
+ import csv
+-import datetime
++import datetime as dt
+ import logging
+ import os
+ import re
+@@ -374,7 +374,7 @@ def operation_uses_document_types(operation_model):
+ def json_encoder(obj):
+     """JSON encoder that formats datetimes as ISO8601 format
+     and encodes bytes to UTF-8 Base64 string."""
+-    if isinstance(obj, datetime.datetime):
++    if isinstance(obj, dt.datetime):
+         return obj.isoformat()
+     elif isinstance(obj, bytes):
+         return base64.b64encode(obj).decode("utf-8")
+diff --git a/tests/functional/botocore/test_retry.py b/tests/functional/botocore/test_retry.py
+index e32e96e..99ff78d 100644
+--- a/tests/functional/botocore/test_retry.py
++++ b/tests/functional/botocore/test_retry.py
+@@ -273,27 +273,20 @@ class TestRetryHeader(BaseRetryTest):
+             ],
+         ]
+ 
+-        # The first, third and seventh datetime values of each
+-        # utcnow_side_effects list are side_effect values for when
+-        # utcnow is called in SigV4 signing.
++        # SigV4 signing now uses datetime.now(tz=utc) instead of
++        # utcnow(), so only endpoint TTL calculations consume these.
+         utcnow_side_effects = [
+             [
+-                datetime.datetime(2019, 6, 1, 0, 0, 0, 0),
+                 datetime.datetime(2019, 6, 1, 0, 0, 0, 0),
+                 datetime.datetime(2019, 6, 1, 0, 0, 1, 0),
+-                datetime.datetime(2019, 6, 1, 0, 0, 0, 0),
+                 datetime.datetime(2019, 6, 1, 0, 0, 1, 0),
+                 datetime.datetime(2019, 6, 1, 0, 0, 2, 0),
+-                datetime.datetime(2019, 6, 1, 0, 0, 0, 0),
+             ],
+             [
+-                datetime.datetime(2020, 6, 1, 0, 0, 0, 0),
+                 datetime.datetime(2019, 6, 1, 0, 0, 5, 0),
+                 datetime.datetime(2019, 6, 1, 0, 0, 6, 0),
+-                datetime.datetime(2019, 6, 1, 0, 0, 0, 0),
+                 datetime.datetime(2019, 6, 1, 0, 0, 11, 0),
+                 datetime.datetime(2019, 6, 1, 0, 0, 12, 0),
+-                datetime.datetime(2019, 6, 1, 0, 0, 0, 0),
+             ],
+         ]
+         expected_headers = [
+diff --git a/tests/functional/codeartifact/test_codeartifact_login.py b/tests/functional/codeartifact/test_codeartifact_login.py
+index 4df8d0f..5d24421 100644
+--- a/tests/functional/codeartifact/test_codeartifact_login.py
++++ b/tests/functional/codeartifact/test_codeartifact_login.py
+@@ -1155,12 +1155,15 @@ to an 'HTTPS' source."""
+         cmdline = self._setup_cmd(tool='pip')
+         result = self.cli_runner.run(cmdline)
+         self.assertEqual(result.rc, 255)
++        # CalledProcessError formatting differs between Python versions.
++        self.assertIn('Command ', result.stderr)
+         self.assertIn(
+-            "Command '['pip', 'config', 'set', 'global.index-url',"
+-            " 'https://aws:******@domain-domain-owner.codeartifact.aws.a2z.com/pypi/repository/simple/']'"
+-            " returned non-zero exit status 1.",
++            "['pip', 'config', 'set', 'global.index-url',"
++            " 'https://aws:******@domain-domain-owner.codeartifact.aws.a2z.com/pypi/repository/simple/']",
+             result.stderr,
+         )
++        self.assertIn('returned non-zero exit status 1.', result.stderr)
++        self.assertNotIn('auth-token', result.stderr)
+ 
+     def test_twine_login_without_domain_owner(self):
+         cmdline = self._setup_cmd(tool='twine')
+diff --git a/tests/unit/botocore/test_compress.py b/tests/unit/botocore/test_compress.py
+index b90579d..3617390 100644
+--- a/tests/unit/botocore/test_compress.py
++++ b/tests/unit/botocore/test_compress.py
+@@ -107,11 +107,13 @@ def request_dict_non_seekable_bytes_stream():
+ class StaticGzipFile(gzip.GzipFile):
+     def __init__(self, *args, **kwargs):
+         kwargs['mtime'] = 1
++        kwargs.setdefault('compresslevel', 9)
+         super().__init__(*args, **kwargs)
+ 
+ 
+ def static_compress(*args, **kwargs):
+     kwargs['mtime'] = 1
++    kwargs.setdefault('compresslevel', 9)
+     return gzip.compress(*args, **kwargs)
+ 
+ 
