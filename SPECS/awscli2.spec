@@ -1,11 +1,9 @@
-%bcond tests 1
-
 %global pkgname aws-cli
 %global bash_completions_dir %{_datadir}/bash-completion/completions
 %global zsh_completions_dir %{_datadir}/zsh/site-functions
 
 Name:               awscli2
-Version:            2.33.0
+Version:            2.40.0
 Release:            1%{?dist}
 
 Summary:            Universal Command Line Environment for AWS, version 2
@@ -19,21 +17,10 @@ Source0:            https://github.com/aws/aws-cli/archive/%{version}/%{pkgname}
  
 # adapt to whitespace formatting changes and removal of OrderedDict in ruamel-yaml
 Patch0:             ruamel-yaml-0.17.32.patch
-# fix Python 3.12 incompatibilities
-Patch1:             python312.patch
 # fix incorrect assertions in TestKubeconfigLoader
 Patch2:             assertions.patch
-# Bump ceiling for botocore memory leak tests
-# https://github.com/aws/aws-cli/pull/8744
-# https://github.com/boto/botocore/issues/3205
-Patch3:             0001-Bump-the-ceiling-for-botocore-memory-leak-tests-to-1.patch
 # compatibility fixes for urllib3 v2
-Patch4:             urllib3-v2.patch
-# fix Python 3.14 incompatibilities
-Patch5:             python314.patch
-# python-prompt-toolkit compatibility fixes
-# incl. https://github.com/aws/aws-cli/pull/9684#issuecomment-3804078566
-Patch6:             prompt-toolkit.patch
+Patch3:             urllib3-v2.patch
 
 BuildArch:          noarch
  
@@ -42,18 +29,13 @@ BuildRequires:      python-unversioned-command
 BuildRequires:      procps-ng
  
 Recommends:         groff
- 
 Provides:           bundled(python3dist(botocore)) = 2.0.0
 Provides:           bundled(python3dist(s3transfer)) = 0.5.1
- 
 Provides:           awscli = %{version}-%{release}
 Obsoletes:          awscli < 2
- 
 # provide an upgrade path from awscli-2 (Amazon Linux)
 Provides:           awscli-2 = %{version}-%{release}
 Obsoletes:          awscli-2 < %{version}-%{release}
- 
-ExcludeArch:        %{ix86}
  
  
 %description
@@ -66,12 +48,12 @@ interface to Amazon Web Services.
  
 # fix permissions
 find awscli/examples/ -type f -name '*.rst' -executable -exec chmod -x '{}' +
+
 # remove version caps on dependencies
-sed -i 's/,<=\?[^"]*"/"/' pyproject.toml
-# loosen awscrt version requirement
-sed -i 's/awscrt==/awscrt>=/' pyproject.toml
-# remove zipp dependency
-sed -i "/zipp<3.21.0/d" pyproject.toml
+sed -E -i \
+    -e 's/,?<(=)?[^"]*//' \
+    -e 's/==/>=/' \
+    pyproject.toml
  
 # use unittest.mock
 find -type f -name '*.py' -exec sed \
@@ -141,6 +123,10 @@ export OPENSSL_ENABLE_SHA1_SIGNATURES=yes
  
  
 %changelog
+* Thu Nov 19 2026 Kseniia Nivnia <knivnia@redhat.com> - 2.40.0-1
+- Update to v2.40.0
+  Resolves: RHEL-297248 RHEL-309368
+
 * Mon Apr 13 2026 Kseniia Nivnia <knivnia@redhat.com> - 2.33.0-1
 - Update to v2.33.0
   Resolves RHEL-157870
